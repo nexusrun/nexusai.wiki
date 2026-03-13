@@ -106,7 +106,7 @@ nexus auth login
 What happens:
 
 1. The CLI starts a temporary local HTTP server on a random ephemeral port.
-2. Your browser opens to `https://app.nexusai.run/cli-auth?callback=http://localhost:<port>`.
+2. Your browser opens to `https://nexusai.run/cli-auth?callback=http://localhost:<port>`.
 3. You log in (or are already logged in) in the browser.
 4. The web app redirects back to the local server with your access token.
 5. The CLI saves the token to `~/.nexusai/config.json` with permissions `600`.
@@ -120,7 +120,7 @@ If your browser did not open automatically, the CLI prints the full URL — copy
 
 | Option | Description |
 |--------|-------------|
-| `--api-url <url>` | Override the API base URL (default: `https://api.nexusai.run`) |
+| `--api-url <url>` | Override the API base URL (default: `https://nexusai.run`) |
 | `--web-url <url>` | Override the web application URL (default: derived from `--api-url`) |
 | `--token <nxk_...>` | Provide an existing token and skip the browser entirely |
 
@@ -150,7 +150,7 @@ In automated environments (GitHub Actions, GitLab CI, Jenkins, etc.), do not use
 
 ```bash
 export NEXUSAI_TOKEN=nxk_your_token_here
-export NEXUSAI_API_URL=https://api.nexusai.run   # optional — this is the default
+export NEXUSAI_API_URL=https://nexusai.run   # optional — this is the default
 ```
 
 When `NEXUSAI_TOKEN` is set, every `nexus` command uses it automatically. The config file is not read or written. No login step is required.
@@ -215,7 +215,7 @@ The CLI stores authentication state in `~/.nexusai/config.json`. The file and it
 
 ```json
 {
-  "apiUrl": "https://api.nexusai.run",
+  "apiUrl": "https://nexusai.run",
   "token": "nxk_...",
   "tokenId": "uuid-of-the-token-record"
 }
@@ -236,7 +236,7 @@ You can edit this file manually if needed (e.g., to point at a staging API). Ens
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `NEXUSAI_TOKEN` | Bearer token for authentication. Takes precedence over the config file. | — |
-| `NEXUSAI_API_URL` | API base URL. Takes precedence over the config file. | `https://api.nexusai.run` |
+| `NEXUSAI_API_URL` | API base URL. Takes precedence over the config file. | `https://nexusai.run` |
 | `NEXUSAI_WEB_URL` | Web application URL, used only during `auth login`. | Derived from `NEXUSAI_API_URL` |
 
 ---
@@ -247,7 +247,7 @@ When the CLI resolves the API URL and token, it applies the following priority (
 
 1. Environment variables (`NEXUSAI_TOKEN`, `NEXUSAI_API_URL`)
 2. Config file (`~/.nexusai/config.json`)
-3. Compiled-in default (`https://api.nexusai.run`)
+3. Compiled-in default (`https://nexusai.run`)
 
 Setting `NEXUSAI_TOKEN` in your shell always overrides a saved login session, which is the correct behavior for CI/CD pipelines running on machines that may also have a developer's personal login saved.
 
@@ -1352,7 +1352,7 @@ In CI/CD, generate a new API token from the NEXUS AI dashboard (**Settings → A
 
 ---
 
-### "Cannot reach NEXUS AI API at https://api.nexusai.run."
+### "Cannot reach NEXUS AI API at https://nexusai.run."
 
 The CLI cannot connect to the API. Possible causes and fixes:
 
@@ -1368,7 +1368,7 @@ nexus deploy list
 Test connectivity manually:
 
 ```bash
-curl -s https://api.nexusai.run/health
+curl -s https://nexusai.run/health
 ```
 
 ---
