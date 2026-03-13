@@ -2,7 +2,7 @@
 
 The `nexus` CLI is the official command-line interface for NEXUS AI. It gives you complete control over deployments, secrets, projects, and custom domains directly from your terminal — with the same capabilities as the web dashboard and REST API, scripted or interactive.
 
-**Package name:** `nexusai-cli`
+**Package name:** `nexusapp-cli`
 **Binary name:** `nexus`
 **Runtime:** Node.js 18+
 
@@ -61,13 +61,10 @@ The `nexus` CLI is the official command-line interface for NEXUS AI. It gives yo
 
 ## Installation
 
-### From source (recommended for development)
+### Global install (recommended)
 
 ```bash
-cd cli
-npm install
-npm run build
-npm install -g .
+npm i nexusapp-cli
 ```
 
 After installation, verify the binary is available:
@@ -82,8 +79,8 @@ nexus --help
 ### One-off usage without a global install
 
 ```bash
-npx nexusai-cli auth login
-npx nexusai-cli deploy list
+npx nexusapp-cli auth login
+npx nexusapp-cli deploy list
 ```
 
 ### Node.js version requirement
@@ -1113,7 +1110,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Install NEXUS AI CLI
-        run: npm install -g nexusai-cli
+        run: npm install -g nexusapp-cli
 
       - name: Deploy image
         env:
@@ -1146,7 +1143,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Install NEXUS AI CLI
-        run: npm install -g nexusai-cli
+        run: npm install -g nexusapp-cli
 
       - name: Deploy from source
         env:
@@ -1183,7 +1180,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Install NEXUS AI CLI
-        run: npm install -g nexusai-cli
+        run: npm install -g nexusapp-cli
 
       - name: Deploy
         env:
@@ -1234,7 +1231,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Install NEXUS AI CLI
-        run: npm install -g nexusai-cli
+        run: npm install -g nexusapp-cli
 
       - name: Deploy to staging
         env:
@@ -1261,7 +1258,7 @@ jobs:
     environment: production   # GitHub environment with required reviewers
     steps:
       - name: Install NEXUS AI CLI
-        run: npm install -g nexusai-cli
+        run: npm install -g nexusapp-cli
 
       - name: Deploy to production
         env:
@@ -1294,7 +1291,7 @@ jobs:
     if: github.event.action != 'closed'
     steps:
       - name: Install NEXUS AI CLI
-        run: npm install -g nexusai-cli
+        run: npm install -g nexusapp-cli
 
       - name: Deploy preview
         env:
@@ -1313,7 +1310,7 @@ jobs:
     if: github.event.action == 'closed'
     steps:
       - name: Install NEXUS AI CLI
-        run: npm install -g nexusai-cli
+        run: npm install -g nexusapp-cli
 
       - name: Delete preview deployment
         env:
