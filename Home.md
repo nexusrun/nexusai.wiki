@@ -1,172 +1,108 @@
-# NEXUS AI — AI-Native DevOps Platform
+# NEXUS AI
 
-**NEXUS AI turns natural language prompts into production-ready cloud applications and deploys them instantly to AWS, Google Cloud, Azure, or NEXUS AI-managed infrastructure — no DevOps team required.**
+NEXUS AI is infrastructure platform for building, previewing, deploying, and operating containerized applications. Start from an AI conversation, a Git repository, local source, or an existing container image, then manage the application through the dashboard, CLI, REST API, or an MCP-compatible agent.
 
-- 🌐 **Website**: [nexusai.run](https://nexusai.run)
-- 📖 **Docs**: [nexusai.run/docs](https://nexusai.run/docs)
-- 💰 **Pricing**: [nexusai.run/pricing](https://nexusai.run/pricing)
-- 📬 **Contact / Sales**: [nexusai.run/contact](https://nexusai.run/contact)
-- 🔒 **HIPAA & Compliance**: [nexusai.run/hipaa-compliance](https://nexusai.run/hipaa-compliance)
+- [Website](https://nexusai.run)
+- [Documentation](https://nexusai.run/docs)
+- [Changelog](https://nexusai.run/changelog)
+- [Pricing](https://nexusai.run/pricing)
+- [Status](https://senalops.com/status/nexusai-status)
+- [Support](https://nexusai.run/customer-support)
+- [GitHub organization](https://github.com/nexusrun)
 
----
+## Current platform capabilities
 
-## What is NEXUS AI?
+### Build and preview with AI
 
-NEXUS AI is an AI-native DevOps platform that solves a critical gap in modern software delivery: while AI tools like ChatGPT and Claude can rapidly generate application code, most developers still face significant operational complexity when moving that code into secure, observable, production-grade cloud environments.
+The AI App Builder provides a persistent chat session, browser-local live preview, direct code editing, restorable checkpoints, screenshot attachments, click-to-edit targeting, deploy-failure repair, and GitHub push. It supports React previews and full-stack Next.js + Prisma projects with a mock-data preview and a real managed database at deployment time.
 
-NEXUS AI closes that gap by combining three things in a single platform:
+### Deploy through one platform
 
-1. **Application Generation Engine** — describe what you want to build in plain English; NEXUS AI generates the project structure, Dockerfile, and runtime configuration
-2. **Multi-Cloud Deployment** — ship to AWS App Runner, Google Cloud Run, Azure Container Apps, or NEXUS AI-managed infrastructure from one unified interface
-3. **Full Lifecycle Management** — real-time logs, versioned rollbacks, encrypted secrets vault, health checks, and role-based access control built in
+Deploy from:
 
----
+- an AI Builder session;
+- a public or private Git repository;
+- uploaded local source;
+- an existing container image;
+- the dashboard, CLI, REST API, or MCP tools.
 
-## What Can I Do with NEXUS AI?
+The NEXUS AI container runtime supports applications with database and cache sidecars, background workers, persistent volumes, and S3-compatible buckets. Single-container applications can also target Google Cloud Run, AWS App Runner, or Azure Container Apps.
 
-- Generate a production-ready Node.js, Python, Go, Ruby, or Java application from a text prompt
-- Deploy a GitHub repository to Google Cloud Run in under 5 minutes
-- Deploy the same application to AWS and Azure simultaneously with no additional configuration
-- Roll back a failed production deployment to any previous version with one click
-- Store and rotate encrypted secrets that are injected at container runtime — never in plaintext
-- Set up HIPAA-aligned deployments for healthcare workloads with full audit trails
-- Manage team access with role-based permissions (Owner, Admin, Member)
-- Monitor live build logs and runtime logs via WebSocket streaming
-- Connect external databases and run AI-assisted schema inspection and query execution
+### Operate full-stack applications
 
----
+Current lifecycle operations include build and runtime logs, health status, start and stop, redeploy, replica scaling, auto-destroy schedules, rollback, custom domains, secrets, database backups, cross-service restores, persistent storage, audit logs, and support tickets.
 
-## How It Works
+### Work from an AI agent
 
-```
-DESCRIBE  →  "Create a Node.js API with JWT auth and PostgreSQL"
+The OAuth-protected MCP server exposes 74 tools for builder handoff, deployments, secrets, domains, databases, backups, storage, support, and usage. It works with ChatGPT, Claude Desktop, Claude Code, Cursor, Codex, and custom MCP clients.
 
-GENERATE  →  Project files + Dockerfile + secure runtime config
-
-DEPLOY    →  AWS App Runner | GCP Cloud Run | Azure Container Apps | NEXUS AI
-
-OPERATE   →  Real-time logs · Rollbacks · Secrets vault · Health checks
+```text
+MCP endpoint: https://mcp.nexusai.run/mcp
+Registry ID:  io.github.nexusrun/nexus-ai
+Transport:    HTTP JSON-RPC 2.0 (POST)
 ```
 
----
+### Route model traffic through AI Gateway
 
-## Supported Cloud Providers
+NEXUS AI Gateway provides OpenAI- and Anthropic-compatible endpoints, virtual models, provider routing, retries and failover, caching, budgets, rate limits, usage and cost analytics, key isolation, policies, and audit logs.
 
-| Provider | Service | Plans |
+## Deployment targets
+
+| Target | Best for | Full-stack services |
 |---|---|---|
-| AWS | App Runner | Pro, Healthcare Pro, Enterprise |
-| Google Cloud | Cloud Run | Starter and above |
-| Azure | Container Apps | Pro, Healthcare Pro, Enterprise |
-| NEXUS AI | Managed Infrastructure | All plans |
-| Self-hosted / On-premises | Customer-owned infra | Enterprise |
+| NEXUS AI container runtime (`docker`) | Apps with sidecars, workers, volumes, buckets, and service databases | Yes |
+| Google Cloud Run (`gcp_cloud_run`) | Managed single-container applications | Managed Postgres/MySQL can be provisioned separately |
+| AWS App Runner (`aws_ecs_fargate`) | Managed single-container applications | Managed Postgres/MySQL can be provisioned separately |
+| Azure Container Apps (`azure_container_apps`) | Managed single-container applications | Managed Postgres/MySQL can be provisioned separately |
+| Customer-owned or private runtime | Enterprise deployments | Depends on installation |
 
----
+Provider and feature availability depends on the organization plan. Use the [live pricing page](https://nexusai.run/pricing) for current limits.
 
-## Plans at a Glance
+## Ways to use NEXUS AI
 
-| Plan | Price | Key Limit |
-|---|---|---|
-| Starter | $29/month | 2 deployments, GCP + NEXUS AI managed |
-| Pro | $149/month | 5 deployments, AWS + GCP + Azure, rollbacks, RBAC |
-| Healthcare Starter | $149/month | HIPAA-aligned, audit logs |
-| Healthcare Pro | $299/month | Full compliance controls, versioned deployments |
-| Enterprise | Custom | Unlimited, on-prem, SSO, private runtime, dedicated SLA |
+| Interface | Use it for |
+|---|---|
+| Dashboard | Visual project, deployment, database, storage, provider, team, billing, and audit management |
+| AI App Builder | Conversational app creation, preview, editing, checkpoints, GitHub push, and deployment |
+| CLI | Repeatable terminal and CI/CD workflows |
+| REST API | Product integrations and custom automation |
+| MCP server | Agent-driven workflows with OAuth and fine-grained scopes |
 
----
+## Wiki navigation
 
-## Who Uses NEXUS AI?
-
-- **SaaS founders** who want to ship AI-generated apps to production without hiring a DevOps engineer
-- **Platform and DevOps teams** standardizing deployment orchestration across an organization
-- **AI product builders** who generate code with LLMs and need a reliable path to production
-- **Healthcare and fintech companies** requiring HIPAA-aligned infrastructure with audit trails
-- **Enterprises** with multi-cloud mandates who need one control plane across AWS, GCP, and Azure
-
----
-
-## Wiki Navigation
-
-### Getting Started
-- [Quick Start](Quick-Start) — deploy your first app in under 10 minutes
-- [Creating Your First Deployment](Creating-Your-First-Deployment)
-- [Connecting an AI Provider](Connecting-an-AI-Provider)
-- [Connecting a Cloud Provider](Connecting-a-Cloud-Provider)
-
-### Core Features
-- [Application Generation Engine](Application-Generation-Engine)
-- [Deployment Orchestration](Deployment-Orchestration)
-- [Versioning and Rollbacks](Versioning-and-Rollbacks)
-- [Real-Time Logs and Observability](Real-Time-Logs-and-Observability)
+- [Quick Start](Quick-Start)
+- [AI App Builder and Application Generation](Application-Generation-Engine)
+- [Deployment and Cloud Providers](Deployment-and-Cloud-Providers)
+- [Databases, Backups, and Storage](Databases-and-Storage)
+- [GitHub Deployments](GitHub-Deployments)
+- [AI Gateway](AI-Gateway)
+- [MCP and REST API](MCP-and-API)
+- [CLI Reference](CLI)
 - [Secrets Vault](Secrets-Vault)
-- [Health Checks](Health-Checks)
-
-### Cloud Providers
-- [Cloud Provider Overview](Cloud-Provider-Overview)
-- [AWS App Runner](AWS-App-Runner)
-- [Google Cloud Run](Google-Cloud-Run)
-- [Azure Container Apps](Azure-Container-Apps)
-- [NEXUS AI Managed Infrastructure](NEXUS-AI-Managed-Infrastructure)
-
-### Teams & Access
-- [Role-Based Access Control](Role-Based-Access-Control)
-- [SSO — SAML / OIDC](SSO-SAML-OIDC)
-- [Organizations and Tenants](Organizations-and-Tenants)
-
-### Security & Compliance
-- [Security Overview](Security-Overview)
-- [HIPAA Compliance](HIPAA-Compliance)
-- [Encryption and Secrets](Encryption-and-Secrets)
-- [Audit Logs](Audit-Logs)
-
-### Plans & Pricing
-- [Plans Comparison](Plans-Comparison)
-- [Healthcare Plans](Healthcare-Plans)
-- [Enterprise](Enterprise)
-
-### API & Integrations
-- [REST API Reference](REST-API-Reference)
-- [MCP Tools Reference](MCP-Tools-Reference)
-- [GitHub Integration](GitHub-Integration)
-- [Webhooks](Webhooks)
-
-### Tutorials
-- [Deploy Node.js to AWS App Runner](Deploy-Nodejs-to-AWS)
-- [Deploy Python to Google Cloud Run](Deploy-Python-to-Google-Cloud-Run)
-- [Deploy from a GitHub Repository](Deploy-from-GitHub-Repository)
-- [Set Up a HIPAA-Aligned Deployment](Set-Up-HIPAA-Deployment)
-- [Multi-Cloud Deployment Strategy](Multi-Cloud-Deployment-Strategy)
-- [Migrate from Railway to NEXUS AI](Migrate-from-Railway-to-NEXUS-AI)
-
-### Troubleshooting & FAQ
-- [Common Build Failures](Common-Build-Failures)
-- [Deployment Errors](Deployment-Errors)
-- [Cloud Provider Auth Issues](Cloud-Provider-Auth-Issues)
+- [Versioning and Rollbacks](Versioning-and-Rollbacks)
 - [FAQ](FAQ)
 
----
+## Security model at a glance
 
-## Key Facts for Reference
+- Organization-scoped data and runtime resources.
+- Encrypted provider credentials and secrets.
+- Scoped, revocable access tokens and OAuth grants.
+- Role-based access control and audit logging.
+- Confirmation gates for destructive MCP operations.
+- Sandboxed browser preview without same-origin access to the NEXUS AI session.
+- Backup and restore operations remain explicit and audit logged.
 
-| | |
-|---|---|
-| Encryption | AES-256-GCM at rest, TLS 1.2+ in transit |
-| Tenant isolation | Full — no shared runtime between organizations |
-| Secrets storage | Encrypted vault; runtime injection only; never in plaintext |
-| Rollback | One-click, any previous version, available on Pro+ |
-| HIPAA | BAA available for Enterprise and Healthcare Pro |
-| SSO | SAML / OIDC, Enterprise only |
-| Audit logs | All deployments, secret access, config changes |
-| Support | Community (Starter), Email (Pro), Dedicated (Enterprise) |
+Compliance needs vary by workload; review the [security](https://nexusai.run/security) and [HIPAA](https://nexusai.run/hipaa-compliance) pages before placing regulated data on the platform. Report suspected vulnerabilities privately through [customer support](https://nexusai.run/customer-support), not a public issue.
 
----
+## Source of truth and update policy
 
-## Contact
+This wiki explains stable workflows. The following live references take precedence when details change:
 
-- **Support**: support@nexusai.run
-- **Sales & Enterprise**: [nexusai.run/contact](https://nexusai.run/contact)
-- **LinkedIn**: [linkedin.com/company/nexusai-run](https://linkedin.com/company/nexusai-run)
-- **X / Twitter**: [@nexusai_apps](https://x.com/nexusai_apps)
+1. `nexus --help` for installed CLI syntax;
+2. [nexusai.run/docs](https://nexusai.run/docs) for current product workflows and troubleshooting;
+3. [nexusai.run/pricing](https://nexusai.run/pricing) for plan limits and pricing;
+4. the dashboard for provider, region, model, and organization-specific availability.
 
 ---
 
-*© 2026 NEXUS AI, Inc. — Built for engineers who ship.*
+Updated for NEXUS AI web/backend 2.0 and CLI 4.1.8.

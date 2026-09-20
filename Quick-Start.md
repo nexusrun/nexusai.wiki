@@ -1,193 +1,192 @@
-# Quick Start — Deploy Your First App in Under 10 Minutes
+# Quick Start
 
-This guide takes you from a new NEXUS AI account to a live, publicly accessible containerized application running in the cloud.
+Deploy an application with the dashboard, AI App Builder, CLI, or an MCP client. This guide starts with the CLI because it is repeatable and maps directly to the dashboard and API workflows.
 
-**Time required**: 5–10 minutes
-**Prerequisites**: A web browser. No cloud account required for your first deployment.
+## Before you begin
 
----
+- Create an account at [nexusai.run/register](https://nexusai.run/register).
+- Verify your email and complete organization setup.
+- Install Node.js 18 or later if you use the npm installation path.
+- For private repositories, add an appropriate source-control credential to the Secrets Vault.
+- For AI Builder workflows, configure an AI provider in **AI Providers**. Availability varies by plan.
 
-## Overview
+You do not need to connect AWS, Google Cloud, or Azure to use the NEXUS AI container runtime.
 
+## 1. Install and authenticate the CLI
+
+### macOS
+
+```bash
+curl -fsSL https://nexusai.run/install-mac.sh | bash
 ```
-Step 1 — Create your account
-Step 2 — Connect an AI provider
-Step 3 — Choose a deployment target
-Step 4 — Generate your application
-Step 5 — Deploy and access your app
-Step 6 — Explore logs, secrets, and rollbacks
+
+### Linux
+
+```bash
+curl -fsSL https://nexusai.run/install.sh | bash
 ```
 
----
+### npm
 
-## Step 1 — Create Your Account
+```bash
+npm install -g nexusapp-cli@latest
+```
 
-1. Go to [nexusai.run/register](https://nexusai.run/register)
-2. Enter your name, email, and password — or sign in with GitHub
-3. Verify your email address
-4. You will land on the NEXUS AI dashboard
+Verify and sign in:
 
-> **No credit card required** to create an account. The Starter plan is available at $29/month when you are ready to deploy to production.
+```bash
+nexus --version
+nexus auth login
+nexus auth whoami
+```
 
----
+For CI, create a scoped access token in **Access Tokens** and set it as `NEXUSAI_TOKEN` instead of running an interactive login.
 
-## Step 2 — Connect an AI Provider
+## 2. Deploy a Git repository
 
-The Application Generation Engine requires an AI provider API key to generate your application code.
+The smallest source deployment is:
 
-1. From the dashboard, go to **Settings → AI Providers**
-2. Click **Add Provider**
-3. Select your provider:
-   - **Anthropic** (Claude) — recommended for code generation quality
-   - **OpenAI** (GPT-4) — widely used, good for most use cases
-   - Any OpenAI-compatible API endpoint
-4. Paste your API key
-5. Click **Save**
+```bash
+nexus deploy source \
+  --repo https://github.com/you/your-app.git \
+  --name your-app \
+  --provider docker \
+  --wait
+```
 
-NEXUS AI uses this key only to call the generation API on your behalf. The key is stored encrypted (AES-256-GCM) and never appears in logs or container images.
+NEXUS AI detects common frameworks and build commands. Override detection only when your repository needs it:
 
-**Where to get an API key:**
-- Anthropic: [console.anthropic.com](https://console.anthropic.com)
-- OpenAI: [platform.openai.com/api-keys](https://platform.openai.com/api-keys)
+```bash
+nexus deploy source \
+  --repo https://github.com/you/your-app.git \
+  --name your-app \
+  --provider docker \
+  --framework node \
+  --install-command "npm ci" \
+  --build-command "npm run build" \
+  --start-command "npm start" \
+  --environment PRODUCTION \
+  --wait
+```
 
----
+Your process must listen on `0.0.0.0` and the configured service port. Read the `PORT` environment variable when possible.
 
-## Step 3 — Choose a Deployment Target
+## 3. Deploy a full stack
 
-For your first deployment, use **NEXUS AI Managed Infrastructure** — no cloud account setup required.
+On the NEXUS AI container runtime, `--services` creates database or cache sidecars and injects connection variables into the app and worker containers.
 
-1. Go to **Settings → Providers**
-2. NEXUS AI Managed is already available by default — no additional configuration needed
+```bash
+nexus deploy source \
+  --repo https://github.com/you/your-app.git \
+  --name your-full-stack-app \
+  --provider docker \
+  --services postgresql,redis \
+  --worker-command "npm run worker" \
+  --environment PRODUCTION \
+  --wait
+```
 
-To deploy to your own AWS, GCP, or Azure account, see:
-- [AWS App Runner setup](AWS-App-Runner)
-- [Google Cloud Run setup](Google-Cloud-Run)
-- [Azure Container Apps setup](Azure-Container-Apps)
+Supported sidecar service types include PostgreSQL, MySQL, MongoDB, and Redis. The dashboard shows each service and its connection details on the deployment's **Databases** tab.
 
----
+Cloud Run, App Runner, and Container Apps do not run Compose-style sidecars. For those providers, `--create-db postgres`, `--create-db mysql`, or `--managed-db <id>` attaches a supported managed database.
 
-## Step 4 — Generate Your Application
+## 4. Add persistent storage
 
-1. From the dashboard, click **New Project** or **Generate App**
-2. In the prompt field, describe what you want to build. Be specific:
+### Filesystem volume
 
-   **Good prompts:**
-   ```
-   Create a Node.js Express REST API with JWT authentication,
-   a /health endpoint, and PostgreSQL database connection via environment variables
-   ```
-   ```
-   Build a Python FastAPI service with two endpoints:
-   GET /items and POST /items, using in-memory storage
-   ```
-   ```
-   Create a simple Go HTTP server that returns "Hello from NEXUS AI"
-   on GET / and runs on port 8080
-   ```
+```bash
+nexus volume create app-data
+nexus volume list
+nexus volume attach <volume-id> <deployment-id> --mount /data
+nexus deploy redeploy <deployment-id> --wait
+```
 
-3. Select your AI provider from the dropdown
-4. Click **Generate**
+Attaching changes desired configuration. Redeploy is required before the running container receives the mount.
 
-NEXUS AI will produce:
-- Application source files
-- A `Dockerfile` optimized for containerized deployment
-- Runtime configuration with secure defaults
-- No hardcoded credentials, no plaintext secrets
+### S3-compatible bucket
 
-You can review and edit the generated code in the Monaco editor before deploying.
+```bash
+nexus bucket create user-uploads
+nexus bucket attach <bucket-id> <deployment-id>
+nexus deploy redeploy <deployment-id> --wait
+```
 
----
+The redeployed app receives scoped `S3_*` variables. Buckets can attach to multiple deployments; volumes attach to one deployment at a time.
 
-## Step 5 — Deploy and Access Your App
+## 5. Observe and operate the deployment
 
-1. Click **Deploy**
-2. Select your deployment target (NEXUS AI Managed for first deploy)
-3. Select environment: **Development**, **Staging**, or **Production**
-4. Click **Confirm Deploy**
+```bash
+nexus deploy status your-full-stack-app
+nexus deploy logs your-full-stack-app --follow
+nexus deploy scale your-full-stack-app 3
+nexus deploy auto-destroy your-full-stack-app --in 4h
+```
 
-NEXUS AI will:
-1. Build a container image from the generated code
-2. Push the image to the container registry
-3. Deploy the container to your chosen cloud target
-4. Provision a public HTTPS endpoint
-5. Begin streaming build logs in real time
+Common lifecycle commands:
 
-**Watch the build live** in the Logs panel — you will see every build step as it executes.
+```bash
+nexus deploy stop your-full-stack-app
+nexus deploy start your-full-stack-app
+nexus deploy redeploy your-full-stack-app --wait
+nexus deploy rollback your-full-stack-app
+```
 
-When the status changes to **Running**, your application is live. Click the provided URL to access it.
+Stop is a soft stop. Persistent services and storage are managed separately; deletion is the destructive operation.
 
-> **Typical deploy time**: 2–4 minutes for NEXUS AI Managed. AWS App Runner and GCP Cloud Run are similar. Azure Container Apps may take 3–6 minutes on first deploy.
+## 6. Back up a database service
 
----
+Discover the service ID, then create and download a backup:
 
-## Step 6 — Explore Logs, Secrets, and Rollbacks
+```bash
+nexus db services your-full-stack-app
+nexus db backup <service-id>
+nexus db backups <service-id>
+nexus db backup-download <service-id> <backup-id> --out ./backup.dump
+```
 
-### View live runtime logs
-- Go to your deployment → **Logs** tab
-- Switch between **Build Logs** (what happened during the container build) and **Runtime Logs** (your app's stdout/stderr in real time)
+Restore to the same service or seed another compatible service:
 
-### Add a secret or environment variable
-- Go to **Settings → Secrets**
-- Click **Add Secret**
-- Enter a key (e.g. `DATABASE_URL`) and value
-- Click **Save**
-- Redeploy — the secret will be injected at container startup, encrypted, never in plaintext
+```bash
+nexus db restore <service-id> <backup-id> --yes
+nexus db restore-to <target-service-id> <backup-id> --yes
+```
 
-### Roll back to a previous version
-- Go to your deployment → **History** tab
-- Every previous deployment is listed with its version number, timestamp, and status
-- Click **Restore** on any version to roll back instantly
+Take a fresh backup before migrations or other destructive schema changes.
 
----
+## Alternative: build with the AI App Builder
 
-## What to Do Next
+1. Open a project and choose **Build with AI**.
+2. Describe the application.
+3. Review the browser-local live preview.
+4. Iterate with chat, direct code edits, screenshots, or click-to-edit.
+5. Use the version menu to restore an earlier checkpoint if necessary.
+6. Click **Deploy**, choose a provider and region, and follow the live status.
 
-Now that your first app is deployed, explore the platform:
+Full-stack Next.js + Prisma projects use mock data in preview and receive a real managed Postgres database when deployed.
 
-| Topic | Guide |
-|---|---|
-| Deploy from a GitHub repo instead of generating | [Deploy from GitHub Repository](Deploy-from-GitHub-Repository) |
-| Set up AWS, GCP, or Azure as your cloud target | [Cloud Provider Overview](Cloud-Provider-Overview) |
-| Add team members and set permissions | [Role-Based Access Control](Role-Based-Access-Control) |
-| Set up HIPAA-aligned infrastructure | [HIPAA Compliance](HIPAA-Compliance) |
-| Use the REST API or MCP tools | [REST API Reference](REST-API-Reference) |
-| Understand all platform features | [Application Generation Engine](Application-Generation-Engine) |
+## Alternative: deploy from an MCP client
 
----
+Connect `https://mcp.nexusai.run/mcp`, complete OAuth, then ask the agent to run a workflow such as:
 
-## Common First-Deploy Issues
+> Deploy this repository to NEXUS AI with PostgreSQL and Redis, wait for it to become healthy, then show me the public URL and the last 100 runtime log lines.
 
-**Build fails immediately**
-- Check that your Dockerfile exposes the correct port
-- Make sure the base image exists (NEXUS AI uses the generated Dockerfile directly)
-- See [Common Build Failures](Common-Build-Failures)
+The agent can call `nexusai_deploy_source`, `nexusai_deploy_status`, and `nexusai_deploy_logs` with the scopes you approved.
 
-**App deploys but returns 502 / not found**
-- Your app is likely starting on the wrong port. The generated Dockerfile sets `PORT` as an environment variable — make sure your app reads from `process.env.PORT` (Node.js) or `os.environ.get("PORT", 8080)` (Python)
+## First-deploy checklist
 
-**AI generation produces empty output**
-- Check that your API key is valid and has sufficient credits
-- Try a shorter, more specific prompt
+- The app listens on `0.0.0.0`, not only `localhost`.
+- The service port matches the application port.
+- Required secrets exist in the correct environment.
+- Private repository credentials are stored as secrets, not embedded in the URL.
+- The health endpoint returns a successful response after startup.
+- Database migrations run intentionally and have a backup/rollback plan.
+- Volume or bucket attachments are followed by a redeploy.
 
----
+## Next steps
 
-## Frequently Asked Questions
-
-**Do I need a cloud account to get started?**
-No. NEXUS AI Managed Infrastructure is included on all plans and requires no external cloud account setup. You can deploy immediately after creating an account.
-
-**Can I use my own AWS or GCP account?**
-Yes. Connect your cloud account in Settings → Providers. See [AWS App Runner](AWS-App-Runner) or [Google Cloud Run](Google-Cloud-Run) for setup instructions.
-
-**What languages and frameworks are supported?**
-Any language or framework that runs in a Docker container. The Application Generation Engine has strong support for Node.js, Python, Go, Java, Ruby, PHP, and Rust. If it can be containerized, NEXUS AI can deploy it.
-
-**Is there a free tier?**
-There is no free tier, but the Starter plan at $29/month gives full access to the platform. No credit card is required to create an account and explore.
-
-**How is my API key protected?**
-API keys are encrypted with AES-256-GCM before storage. They are never logged, never included in container images, and never transmitted in plaintext.
-
----
-
-*Next: [Creating Your First Deployment](Creating-Your-First-Deployment) — deeper walkthrough of deployment options and configuration*
+- [AI App Builder and Application Generation](Application-Generation-Engine)
+- [Deployment and Cloud Providers](Deployment-and-Cloud-Providers)
+- [Databases, Backups, and Storage](Databases-and-Storage)
+- [CLI Reference](CLI)
+- [MCP and REST API](MCP-and-API)
+- [FAQ](FAQ)

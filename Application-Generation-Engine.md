@@ -1,254 +1,144 @@
-# Application Generation Engine
+# AI App Builder and Application Generation
 
-The Application Generation Engine is the AI core of NEXUS AI. It converts a plain-English description into a production-ready, containerized application — complete with source files, Dockerfile, runtime configuration, and secure defaults — ready to deploy immediately.
+The current NEXUS AI creation experience is the **AI App Builder**: a persistent conversation with a live preview, editable files, version checkpoints, GitHub handoff, and deployment. A one-shot **Deploy from Prompt** flow remains available for simple generation-and-deploy tasks.
 
----
+## Choose the right workflow
 
-## What It Does
-
-When you describe an application, the engine:
-
-1. Sends your prompt to your configured AI provider (Anthropic Claude or OpenAI GPT-4)
-2. Receives generated source code, project structure, and a Dockerfile
-3. Applies production-safe defaults (correct port binding, no hardcoded credentials, environment variable patterns)
-4. Presents everything in an editable Monaco editor before deployment
-
-The output is not a scaffold or template — it is a working application tailored to your description.
-
----
-
-## Supported Languages and Frameworks
-
-The engine can generate any application that runs in a Docker container. Tested and well-supported:
-
-| Language | Frameworks / Runtimes |
+| Workflow | Best for |
 |---|---|
-| **Node.js** | Express, Fastify, NestJS, Hono, plain HTTP |
-| **TypeScript** | Express + TS, NestJS, Fastify + TS |
-| **Python** | FastAPI, Flask, Django, plain HTTP |
-| **Go** | net/http, Gin, Echo, Fiber |
-| **Java** | Spring Boot, Quarkus, Micronaut |
-| **Ruby** | Rails (API mode), Sinatra |
-| **PHP** | Laravel, Slim, plain PHP-FPM |
-| **Rust** | Actix-web, Axum |
-| **Deno** | Hono, Oak |
-| **.NET** | ASP.NET Core Web API |
+| AI App Builder | Iterative product work, visual review, direct edits, full-stack apps, and GitHub push |
+| Deploy from Prompt | A small service or prototype that can be generated and deployed in one pass |
+| Deploy from Git/local source | Existing applications where AI generation is unnecessary |
+| MCP builder handoff | Generate files in ChatGPT, Claude, Cursor, or Codex and preview them in NEXUS AI before deployment |
 
-Any language with a publicly available Docker base image can be generated. If you are unsure, specify the language and framework explicitly in your prompt.
+## Start a builder session
 
----
+1. Open a project.
+2. Select **Build with AI**.
+3. Choose a configured AI provider.
+4. Describe the application in the chat panel.
+5. Review the generated files and live preview.
+6. Continue the conversation until the application is ready.
 
-## How to Write Effective Prompts
+Builder sessions are persistent. Each assistant turn stores a complete snapshot of the files.
 
-The quality of generated output is directly proportional to the specificity of your prompt. Vague prompts produce generic code. Specific prompts produce working, deployable applications.
+## Live preview security and behavior
 
-### Prompt structure (recommended)
+The React preview runs locally in the browser:
 
-```
-[Language + Framework]
-[What the app does]
-[Key endpoints or features]
-[External dependencies — databases, queues, etc.]
-[Authentication method if needed]
-[Port]
-```
+- files are bundled with `esbuild-wasm`;
+- the app renders inside a sandboxed iframe;
+- the iframe allows scripts but does not receive same-origin access;
+- generated code cannot read the NEXUS AI session or local storage;
+- previewing does not provision infrastructure.
 
-### Examples
+React single-page apps preview directly. Full-stack Next.js + Prisma apps use a mock-data implementation in preview because the browser sandbox does not connect to a production database. Deployment provisions and connects the real database.
 
-**Minimal (works but produces generic output)**
-```
-Create a REST API in Node.js
-```
+## Edit and iterate
 
-**Good (specific enough to produce working code)**
-```
-Create a Node.js Express REST API with:
-- GET /users — returns all users from PostgreSQL
-- POST /users — creates a new user (name, email)
-- DELETE /users/:id — deletes a user
-- JWT authentication on all routes
-- DATABASE_URL read from environment variable
-- Runs on port 8080
-```
+You can change an app four ways:
 
-**Production-ready (full context, best output)**
-```
-Create a Python FastAPI microservice for managing product inventory:
-- GET /products — paginated list with optional ?category= filter
-- POST /products — create product (name, price, stock, category)
-- PUT /products/:id — update product fields
-- DELETE /products/:id — soft delete (set deleted_at)
-- PostgreSQL via asyncpg, DATABASE_URL from env
-- Redis cache for GET /products, REDIS_URL from env
-- API key authentication via X-API-Key header, key from API_KEY env var
-- Pydantic models for request/response validation
-- /health endpoint returning {"status": "ok"}
-- Port 8080
-```
+1. **Chat** — describe the change in plain language.
+2. **Code panel** — edit and save a file directly.
+3. **Image attachment** — paste or upload a PNG, JPEG, WebP, or GIF as a design reference or bug screenshot. Up to three images can be included in one message.
+4. **Click-to-edit** — select an element in the preview, then describe the change. The builder sends a small element description rather than the entire page.
 
-**Multi-service prompt**
-```
-Create a Go HTTP server that:
-- Exposes GET /jobs and POST /jobs
-- Stores jobs in memory (no database needed)
-- Each job has: id (UUID), name, status (pending/running/done), created_at
-- Returns JSON
-- Graceful shutdown on SIGTERM
-- Port from PORT env var, default 8080
-```
+Images are resized in the browser before upload. The selected AI model receives the actual image as a vision input, not only its file name.
 
-### Tips for better output
+## Version checkpoints
 
-- **Name your dependencies explicitly**: say "PostgreSQL via Prisma" not just "a database"
-- **Specify environment variable names**: say `DATABASE_URL` not "the database connection string" — the generated code will use those exact names
-- **Include the port**: always specify port 8080 or reference `$PORT` — cloud providers require this
-- **Mention auth method**: JWT, API key, session — be explicit
-- **Describe error handling expectations**: "return 404 if not found, 400 for validation errors"
+- Every assistant response that changes files creates a checkpoint.
+- Saving a manual code edit also creates a checkpoint.
+- Restoring an earlier checkpoint creates a new checkpoint; it does not erase history.
+- Deployment does not end the builder session. Continue iterating and redeploy when ready.
 
----
+Builder checkpoints and deployment releases are related but distinct. Builder history tracks source snapshots; deployment rollback restores an earlier deployed release.
 
-## What Gets Generated
+## Full-stack apps and authentication
 
-Every generated application includes:
+The builder can create Next.js App Router + Prisma applications. When a full-stack build is deployed, NEXUS AI can provision managed Postgres and inject the database connection.
 
-### Source files
-The complete application code in the specified language, organized in a standard project structure for that ecosystem (e.g., `src/` for Node.js/TS, package-based for Go and Java).
+For built-in authentication, first generate the base app, then ask for login and signup as a follow-up. The builder can add a Prisma user model, password hashing, signed HTTP-only session cookies, and route guards. Review authentication and authorization code before production use.
 
-### Dockerfile
-A production-optimized Dockerfile that:
-- Uses an appropriate, specific base image (e.g., `node:20-alpine`, `python:3.12-slim`)
-- Copies only necessary files
-- Installs dependencies with reproducible lock files where available
-- Runs as a non-root user where possible
-- Exposes the correct port
-- Uses multi-stage builds for compiled languages (Go, Java, Rust, .NET) to minimize image size
+## Self-healing preview and deployment
 
-### Dependency manifest
-`package.json` (Node.js), `requirements.txt` or `pyproject.toml` (Python), `go.mod` (Go), `pom.xml` or `build.gradle` (Java), etc.
+- Preview build failures can trigger up to two automatic AI repair attempts.
+- Deployment status remains visible in the builder header.
+- A failed deployment can be sent through **Fix with AI**.
+- If a managed database already exists, the repair redeploy reuses it instead of creating a duplicate.
 
-### Environment variable documentation
-A comment or `.env.example` file listing every environment variable the application reads, with descriptions. This feeds directly into the Secrets Vault setup.
+AI repair is a convenience, not a substitute for tests, security review, or a database backup before risky changes.
 
-### Health check endpoint
-Most generated applications include a `GET /health` endpoint returning HTTP 200. This is used by NEXUS AI's health check system and cloud providers (AWS App Runner, GCP Cloud Run, Azure Container Apps all require a health endpoint).
+## Push to GitHub
 
----
+1. Select **Push to GitHub** in the builder.
+2. Connect the NEXUS AI GitHub App if necessary.
+3. Choose an existing repository or create an allowed organization repository.
+4. Push the current complete snapshot.
 
-## Editing Generated Code
+Each push creates a commit containing the current file set, including deletions. Repository creation and push depend on the permissions granted to the GitHub App. Installation tokens cannot create repositories in every personal-account configuration; use an existing repository or an organization installation when required.
 
-All generated files are displayed in a **Monaco editor** (the same engine as VS Code) before deployment.
+## MCP handoff
 
-You can:
-- Edit any generated file directly in the browser
-- Add, rename, or delete files
-- Modify the Dockerfile
-- Update dependencies in `package.json` / `requirements.txt` / `go.mod`
+An MCP-compatible agent can push an app into a project builder session:
 
-Changes are applied to the build when you click **Deploy**. The editor supports syntax highlighting and basic IntelliSense for all supported languages.
-
----
-
-## Connecting to Databases and External Services
-
-The engine generates connection code for external services but does **not** provision those services. You are responsible for having the service available and providing the connection credentials as secrets.
-
-**Common pattern — PostgreSQL:**
-
-Generated code reads `DATABASE_URL` from environment:
-```javascript
-// Node.js (Prisma)
-const prisma = new PrismaClient()
-// DATABASE_URL=postgresql://user:pass@host:5432/dbname
-```
-```python
-# Python (asyncpg)
-conn = await asyncpg.connect(os.environ["DATABASE_URL"])
+```text
+1. nexusai_projects_list
+2. The agent generates files in chat or the IDE
+3. nexusai_builder_push
+4. Open the returned builder preview URL
+5. Iterate in the builder
+6. nexusai_builder_pull (optional, to return builder edits to the agent)
+7. Deploy after review
 ```
 
-Add `DATABASE_URL` as a secret in Settings → Secrets → it will be injected at runtime.
+`nexusai_builder_push` requires `deployments:create`; `nexusai_builder_pull` requires `deployments:read`.
 
-**Supported external service patterns:**
-- **PostgreSQL / MySQL** — connection string via env var
-- **Redis** — `REDIS_URL` env var
-- **S3 / object storage** — `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_BUCKET` env vars
-- **SMTP / email** — `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` env vars
-- **Third-party APIs** — any API key passed as a named env var
+## AI providers
 
----
+The platform supports configured Anthropic, OpenAI, Google Gemini, xAI, Cohere, OpenRouter, managed, and compatible custom-provider paths. Exact models and plan availability change over time; use the **AI Providers** screen as the authoritative list for your organization.
 
-## What the Engine Does Not Generate
+Provider credentials are encrypted. A builder session requires an enabled provider, including sessions created through MCP handoff.
 
-- **Database instances** — you provision your own PostgreSQL, MySQL, Redis, etc.
-- **DNS or SSL certificates** — NEXUS AI handles SSL for NEXUS AI Managed deployments; your cloud provider handles SSL for your own account
-- **Frontend applications** — the engine is optimized for backend services and APIs. Static frontends can be containerized (with nginx) but the engine is not optimized for React/Vue/Svelte app generation
-- **Infrastructure-as-code** — no Terraform, CloudFormation, or Kubernetes manifests
-- **CI/CD pipelines** — NEXUS AI replaces these rather than generating config for external CI systems
+## Prompt guidance
 
----
+Useful prompts describe:
 
-## AI Provider Configuration
+- the user and primary workflow;
+- pages, states, and navigation;
+- data entities and relationships;
+- authentication and permission rules;
+- visual direction, including responsive behavior;
+- required integrations;
+- success and error states.
 
-The engine uses whichever AI provider you have configured in Settings → AI Providers.
+Example:
 
-| Provider | Models Used | Notes |
-|---|---|---|
-| Anthropic | claude-haiku-4-5 (fast), claude-sonnet-4-6 (quality) | Recommended for code generation |
-| OpenAI | GPT-4o, GPT-4 Turbo | Strong general-purpose output |
-| Compatible APIs | Any OpenAI-compatible endpoint | Custom models, self-hosted LLMs |
+```text
+Build a responsive customer-support portal with a dark blue visual system.
+Users can sign up, create tickets, attach screenshots, and view ticket history.
+Admins can assign tickets and change status. Use Next.js + Prisma and include
+empty, loading, validation, and permission-denied states. Start with the base
+app; we will add authentication in the next turn.
+```
 
-**API key usage**: Your API key is used only to call the generation endpoint. It is stored encrypted (AES-256-GCM) in the Secrets Vault and is never shared with other customers or included in generated output.
+Prefer focused follow-ups over asking one model response to implement every feature at once.
 
-**Token usage**: A typical generation request uses 2,000–8,000 output tokens depending on application complexity. Token costs are billed by your AI provider to your account — they do not appear on your NEXUS AI bill.
+## Production checklist
 
----
+- Review all generated dependencies and code.
+- Add automated tests for critical behavior.
+- Verify authentication, authorization, and tenant boundaries.
+- Keep credentials in the Secrets Vault.
+- Confirm database migrations and backup strategy.
+- Test health checks, startup time, and shutdown behavior.
+- Review the public URL, custom domain, and TLS state.
+- Check logs after the first production deployment.
 
-## Regenerating and Iterating
+## Related pages
 
-If the generated output is not what you expected:
-
-1. Click **Regenerate** to submit the same prompt again — LLM output is non-deterministic and a second attempt often produces better results
-2. Edit your prompt to be more specific and regenerate
-3. Accept the generation and edit the code manually in the Monaco editor
-4. Deploy, observe the runtime behavior, then redeploy with corrections
-
-Iteration is fast: each redeploy creates a new version, and you can roll back to any previous version instantly. See [Versioning and Rollbacks](Versioning-and-Rollbacks).
-
----
-
-## Security Properties of Generated Code
-
-The engine is instructed to follow secure coding practices:
-
-- No hardcoded credentials, API keys, or passwords in source files
-- All sensitive values read from environment variables
-- Parameterized queries for database access (no string concatenation SQL)
-- Input validation on API endpoints
-- Non-root Docker user where the base image supports it
-
-These are defaults, not guarantees. Review generated code before deploying to production workloads, especially for security-sensitive applications.
-
----
-
-## Frequently Asked Questions
-
-**Can the engine generate a full-stack application with a frontend?**
-The engine is optimized for backend services and APIs. It can generate a containerized application that serves static HTML/JS, but it is not designed for generating modern frontend frameworks (React, Vue, Svelte). Use NEXUS AI for the backend API and deploy your frontend separately.
-
-**Can I use my own base Dockerfile instead of the generated one?**
-Yes. Edit the Dockerfile in the Monaco editor before deploying. You can replace it entirely with your own.
-
-**Does the engine learn from my prompts?**
-No. Your prompts are sent to your configured AI provider and are not used to train NEXUS AI models or shared with other customers.
-
-**What happens if the generated code has a bug?**
-Edit the code in the Monaco editor and redeploy. Each redeploy creates a new version. If the new version has a problem, roll back to the previous one with one click. See [Versioning and Rollbacks](Versioning-and-Rollbacks).
-
-**Can I save prompt templates for reuse?**
-Prompt history is saved per project. Template management (saving named prompts for reuse across projects) is on the roadmap.
-
-**Can I generate code without deploying immediately?**
-Yes. Generate the code, review or edit it in the editor, and deploy whenever you are ready. Generated code is saved to your project until you choose to deploy or discard it.
-
----
-
-*See also: [Quick Start](Quick-Start) · [Secrets Vault](Secrets-Vault) · [Deployment Orchestration](Deployment-Orchestration)*
+- [Quick Start](Quick-Start)
+- [Versioning and Rollbacks](Versioning-and-Rollbacks)
+- [GitHub Deployments](GitHub-Deployments)
+- [Secrets Vault](Secrets-Vault)
+- [MCP and REST API](MCP-and-API)

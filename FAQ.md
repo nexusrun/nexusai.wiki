@@ -1,494 +1,245 @@
 # Frequently Asked Questions
 
-Complete answers to the most common questions about NEXUS AI — what it is, how it works, pricing, cloud providers, security, compliance, and enterprise features.
-
----
-
-## Table of Contents
-
-- [General](#general)
-- [Getting Started](#getting-started)
-- [Application Generation](#application-generation)
-- [Deployment & Cloud Providers](#deployment--cloud-providers)
-- [Pricing & Plans](#pricing--plans)
-- [Secrets & Security](#secrets--security)
-- [Teams & Access Control](#teams--access-control)
-- [HIPAA & Compliance](#hipaa--compliance)
-- [Rollbacks & Versioning](#rollbacks--versioning)
-- [Observability & Logs](#observability--logs)
-- [Enterprise](#enterprise)
-- [API & Integrations](#api--integrations)
-- [Troubleshooting](#troubleshooting)
-
----
+This page reflects the current NEXUS AI platform. For live plan limits, models, regions, and prices, use the dashboard and [pricing page](https://nexusai.run/pricing).
 
 ## General
 
 ### What is NEXUS AI?
 
-NEXUS AI is an AI-native DevOps platform that turns natural language prompts into production-ready containerized applications and deploys them to AWS, Google Cloud, Azure, or NEXUS AI-managed infrastructure. It handles the full application lifecycle: code generation, container builds, deployment orchestration, secrets management, real-time observability, and one-click rollbacks — all from a single platform.
+NEXUS AI is an MCP-native platform for building, previewing, deploying, and operating containerized applications. It combines an AI App Builder, source/image deployment, databases, storage, backups, secrets, logs, GitHub integration, REST APIs, a CLI, and an OAuth-protected MCP server.
 
-### What problem does NEXUS AI solve?
+### Is it only an AI code generator?
 
-AI tools like ChatGPT and Claude can rapidly generate application code, but getting that code into production still requires deep DevOps expertise: writing Dockerfiles, configuring CI/CD pipelines, managing cloud provider credentials, setting up observability, and handling secrets. NEXUS AI automates the entire path from AI-generated code to live production application.
-
-### Who is NEXUS AI for?
-
-- **SaaS founders** who want to deploy AI-generated apps without a DevOps engineer
-- **Platform and DevOps teams** standardizing deployment workflows across an organization
-- **AI product builders** who generate code with LLMs and need a reliable production path
-- **Healthcare and fintech teams** needing HIPAA-aligned infrastructure with audit trails
-- **Enterprises** with multi-cloud mandates (AWS + GCP + Azure) and compliance requirements
-
-### How is NEXUS AI different from Vercel, Railway, or Render?
-
-NEXUS AI is the only platform that combines AI code generation with multi-cloud deployment (AWS, GCP, and Azure simultaneously), customer-owned cloud accounts, production-grade versioned rollbacks, HIPAA-aligned controls, and a unified control plane for the entire application lifecycle. Vercel is optimized for frontend/serverless. Railway and Render are single-cloud platforms without AI generation or enterprise compliance features.
+No. Code generation is one entry point. Existing Git repositories, uploaded source, and container images can use the same deployment and operations platform without AI generation.
 
 ### Is NEXUS AI a cloud provider?
 
-No. NEXUS AI is a deployment control plane that sits on top of cloud providers. You deploy your workloads to AWS, Google Cloud, Azure, or NEXUS AI-managed infrastructure — NEXUS AI orchestrates the process. Enterprise customers can deploy entirely within their own cloud accounts.
+It provides a managed container runtime and also orchestrates supported AWS, Google Cloud, and Azure services. Enterprise/private installations may run in customer-controlled infrastructure.
 
-### Does NEXUS AI have vendor lock-in?
+### Where is the current product documentation?
 
-No. NEXUS AI deploys standard Docker containers to standard cloud services (AWS App Runner, GCP Cloud Run, Azure Container Apps). Your container images, source code, and configuration are always yours. You can move workloads between cloud providers or away from NEXUS AI at any time.
+Use [nexusai.run/docs](https://nexusai.run/docs). This wiki focuses on stable concepts and public GitHub workflows.
 
----
+## AI App Builder
 
-## Getting Started
+### How is Builder different from Deploy from Prompt?
 
-### How do I create an account?
+Builder is a persistent conversation with preview, manual edits, attachments, click-to-edit, checkpoints, GitHub push, and repeated deployments. Deploy from Prompt is a one-pass generation-and-deploy workflow.
 
-Go to [nexusai.run/register](https://nexusai.run/register). Sign up with email and password or with your GitHub account. No credit card required to create an account.
+### Does preview provision infrastructure or incur deployment usage?
 
-### Do I need a cloud account to get started?
+No. The preview is bundled in the browser and rendered in a sandboxed iframe. Infrastructure is provisioned only after an explicit deployment.
 
-No. NEXUS AI Managed Infrastructure is included on all plans and works immediately without any external cloud setup. When you are ready to deploy to your own AWS, GCP, or Azure account, you can connect it in Settings → Providers.
+### What can preview render?
 
-### How long does the first deployment take?
+React single-page apps render directly. Full-stack Next.js + Prisma apps use mock data in preview and a real database when deployed. Unsupported packages produce a visible compatibility message instead of silently failing.
 
-Typically 2–4 minutes for a generated app deploying to NEXUS AI Managed Infrastructure. Deploying to your own cloud provider adds 1–3 minutes for the first deploy (subsequent deploys are faster due to layer caching).
+### Can the AI see attached screenshots?
 
-### What do I need to deploy my first app?
+Yes. Images are sent as vision inputs after browser-side resizing. They can be used as design references or bug reports.
 
-1. A NEXUS AI account (free to create)
-2. An AI provider API key (Anthropic or OpenAI) — for code generation
-3. A text description of what you want to build
+### Does click-to-edit send the whole page?
 
-That is all. No cloud account, no CLI, no Docker knowledge required for the first deployment.
+No. It sends a concise description of the selected element, visible text, classes/snippet, and ancestor path.
 
-### Can I import an existing project instead of generating a new one?
+### Can I revert Builder changes?
 
-Yes. NEXUS AI supports three input methods:
-- **AI generation** — describe your app, NEXUS AI builds it
-- **GitHub repository** — connect a repo and deploy from source
-- **Container image** — provide a pre-built Docker image URL
+Yes. Each assistant turn and saved manual edit creates a full checkpoint. Restoring a checkpoint creates a new checkpoint without deleting history.
 
----
+### Can Builder create authentication?
 
-## Application Generation
+It can generate a Next.js/Prisma user model, password hashing, signed HTTP-only sessions, and route guards. Add authentication after the base app in a focused follow-up and review the generated security model before production.
 
-### What can the Application Generation Engine build?
+### Can I push Builder code to GitHub?
 
-Any application that runs in a Docker container. It has strong support for:
-- **Node.js** (Express, Fastify, NestJS, Next.js API routes)
-- **Python** (FastAPI, Flask, Django)
-- **Go** (net/http, Gin, Echo)
-- **Java** (Spring Boot)
-- **Ruby** (Rails, Sinatra)
-- **PHP** (Laravel, plain PHP)
-- **Rust** (Actix, Axum)
+Yes, through the NEXUS AI GitHub App. Repository creation depends on GitHub installation permissions and account type; pushing to an existing permitted repository is the most reliable path.
 
-If a runtime can be containerized, NEXUS AI can generate and deploy it.
+## Deployments
 
-### How do I write a good prompt?
+### Which deployment providers are supported?
 
-Be specific about:
-- The language and framework (e.g., "Node.js Express" not just "an API")
-- The key endpoints or features
-- Any external dependencies (PostgreSQL, Redis, etc.)
-- The port to listen on (default is 8080 unless specified)
+- NEXUS AI container runtime (`docker`)
+- Google Cloud Run (`gcp_cloud_run`)
+- AWS App Runner through the compatible CLI identifier `aws_ecs_fargate`
+- Azure Container Apps (`azure_container_apps`)
 
-**Example of a good prompt:**
+Availability varies by plan and provider configuration.
+
+### Which target supports database sidecars, workers, volumes, and buckets?
+
+The NEXUS AI `docker` runtime supports the complete Compose-style stack. Cloud Run, App Runner, and Container Apps are single-container targets; use supported standalone managed databases there.
+
+### Can I deploy without a Dockerfile?
+
+Yes. NEXUS AI detects common frameworks and can build source repositories. Supply custom install/build/start commands or a Dockerfile when detection is not enough.
+
+### What port should my app use?
+
+Read `PORT` when available, listen on `0.0.0.0`, and ensure the declared service port matches. Listening only on `localhost` is a common cause of an unhealthy deployment.
+
+### Can I run a background worker?
+
+Yes on the NEXUS AI container runtime. Use `--worker-command` and optionally `--worker-name` in a source deployment.
+
+### What does stop do?
+
+Stop is a soft lifecycle action. Start rehydrates the same deployment configuration without a source rebuild. Delete is the destructive deployment action.
+
+### Can I scale a deployment?
+
+Use the dashboard, `nexus deploy scale`, REST API, or `nexusai_deploy_scale`. Provider and plan limits apply. A single-writer filesystem volume is not a distributed filesystem; use a bucket or database for shared replica state.
+
+### Can I schedule an ephemeral environment for deletion?
+
+Yes. Set `--auto-destroy` during source deployment or use `nexus deploy auto-destroy --in`, `--at`, or `--off` later.
+
+### Are custom domains supported?
+
+Yes. Add the domain, publish the exact returned DNS records, verify ownership, and wait for certificate issuance. Proxy services can interfere with ownership or TLS validation.
+
+## Databases and storage
+
+### Which database services can run beside an app?
+
+PostgreSQL, MySQL, MongoDB, and Redis are supported as `docker` deployment services.
+
+### What standalone databases are available?
+
+NEXUS AI supports local standalone databases and configured AWS RDS, Google Cloud SQL, and Azure database services. Exact engines, versions, classes, and regions depend on provider availability.
+
+### Can one database attach to more than one deployment?
+
+Standalone managed databases can be attached according to platform/provider rules. Deployment sidecars belong to one deployment stack. Use explicit environment prefixes if multiple database connections are attached.
+
+### What is the difference between a volume and a bucket?
+
+A volume is a mounted filesystem path for one deployment. A bucket is S3-compatible object storage that can attach to multiple deployments. Volumes suit SQLite/filesystem state; buckets suit uploads and shared objects.
+
+### Why is my new volume or bucket missing from the running app?
+
+Attachments change desired configuration. Redeploy the app after attach, detach, or credential rotation.
+
+### What database backups are supported?
+
+Deployment services support engine-appropriate backups, download, in-place restore, cross-service restore, and scheduled backups. Standalone databases use snapshots and restore into a new database.
+
+### Does application rollback restore the database?
+
+No. Code releases and stateful resources have separate histories. Take a database backup before risky migrations and restore state explicitly.
+
+### Can NEXUS AI connect to Supabase?
+
+Yes. Register it as an external PostgreSQL source. Use the Supabase Session Pooler on port 5432, the pooler username, and SSL mode `require`.
+
+## CLI, API, and MCP
+
+### How do I install the CLI?
+
+```bash
+curl -fsSL https://nexusai.run/install-mac.sh | bash  # macOS
+curl -fsSL https://nexusai.run/install.sh | bash      # Linux
+npm install -g nexusapp-cli@latest                    # Node.js 18+
 ```
-Create a Python FastAPI service with:
-- GET /products — returns a list of products from PostgreSQL
-- POST /products — creates a new product
-- JWT authentication on all endpoints
-- DATABASE_URL read from environment variables
-- Runs on port 8080
-```
 
-### Does NEXUS AI generate a Dockerfile?
+### How does CI authenticate?
 
-Yes. Every generated application includes a production-optimized Dockerfile with correct base images, multi-stage builds where appropriate, and no hardcoded credentials.
+Create a scoped access token and set `NEXUSAI_TOKEN`. Use `NEXUSAI_API_URL` only when targeting a non-default installation.
 
-### Can I edit the generated code before deploying?
+### Does NEXUS AI support MCP?
 
-Yes. Generated code is displayed in a Monaco editor (the same engine as VS Code) and you can modify any file before deploying.
+Yes. Connect `https://mcp.nexusai.run/mcp` with OAuth. The current server exposes 74 tools across Builder, deployments, secrets, domains, databases, backups, storage, support, and usage.
 
-### What AI providers can I use for generation?
+### Is the MCP server in the official registry?
 
-- **Anthropic Claude** (claude-haiku-4-5, claude-sonnet-4-6, and above) — recommended
-- **OpenAI** (GPT-4, GPT-4o, and above)
-- Any **OpenAI-compatible API** endpoint
+Yes, under `io.github.nexusrun/nexus-ai`.
 
-You supply your own API key. NEXUS AI uses it to call the provider on your behalf and does not share keys between customers.
+### Which clients are supported?
 
----
+Any compatible HTTP MCP client can connect. Documented setups include ChatGPT, Claude Desktop, Claude Code, Cursor, and Codex.
 
-## Deployment & Cloud Providers
+### Does MCP require confirmation for dangerous actions?
 
-### Which cloud providers does NEXUS AI support?
+Scopes separate read, mutation, and deletion privileges, and destructive operations are placed behind confirmation-aware tool categories. Review every resolved resource ID before approving an operation.
 
-| Provider | Service | Available On |
-|---|---|---|
-| AWS | App Runner | Pro, Healthcare Pro, Enterprise |
-| Google Cloud | Cloud Run | Starter and above |
-| Azure | Container Apps | Pro, Healthcare Pro, Enterprise |
-| NEXUS AI | Managed Infrastructure | All plans |
-| On-premises | Self-hosted | Enterprise |
+### Is there a REST API?
 
-### Can I deploy to multiple cloud providers simultaneously?
+Yes. User workflows generally use a JWT; automation uses scoped access tokens or OAuth. See [MCP and REST API](MCP-and-API).
 
-Yes, on Pro and above. You can run the same application on AWS, GCP, and Azure concurrently from a single dashboard.
-
-### What is NEXUS AI Managed Infrastructure?
-
-NEXUS AI Managed Infrastructure is a shared containerized runtime operated by NEXUS AI. It is the fastest way to start because it requires no cloud account configuration. It is suitable for development, staging, and early production workloads. For regulated workloads or workloads requiring private, isolated runtimes, use your own cloud account.
-
-### Can I deploy into my own AWS account?
-
-Yes. Connect your AWS account in Settings → Providers by providing the required IAM credentials. NEXUS AI will deploy directly to AWS App Runner within your account. Your data stays in your AWS environment.
-
-### Can I deploy into my own Google Cloud account?
-
-Yes. Connect a GCP service account in Settings → Providers. NEXUS AI deploys to Google Cloud Run within your GCP project. See [Google Cloud Run](Google-Cloud-Run) for required permissions.
-
-### Can I deploy into my own Azure account?
-
-Yes, on Pro and above. Connect your Azure subscription and resource group in Settings → Providers. NEXUS AI deploys to Azure Container Apps within your Azure environment.
-
-### Does NEXUS AI support on-premises or air-gapped deployments?
-
-Yes, for Enterprise customers. NEXUS AI can be deployed entirely within your own on-premises or air-gapped environment. Contact [nexusai.run/contact](https://nexusai.run/contact) for details.
-
-### What happens if my cloud provider goes down?
-
-NEXUS AI is a control plane — if your cloud provider has an outage, the running containers continue operating (they are independent of NEXUS AI). The dashboard and deploy operations may be affected until the provider recovers.
-
-### Can I use a custom domain?
-
-Yes. Custom domains can be added in the deployment settings. NEXUS AI provisions DNS and SSL automatically for NEXUS AI Managed deployments. For your own cloud account, you configure the domain through your cloud provider's DNS.
-
----
-
-## Pricing & Plans
-
-### How much does NEXUS AI cost?
-
-| Plan | Price |
-|---|---|
-| Starter | $29/month |
-| Pro | $149/month |
-| Healthcare Starter | $149/month |
-| Healthcare Pro | $299/month |
-| Enterprise | Custom — contact sales |
-
-### What is included in the Starter plan?
-
-- Application Generation Engine
-- NEXUS AI Managed Infrastructure (shared runtime)
-- Google Cloud Run deployment target
-- 2 concurrent active deployments
-- Public HTTPS endpoint
-- Community support
-
-### What is included in the Pro plan?
-
-Everything in Starter plus:
-- Multi-cloud: AWS App Runner, Google Cloud Run, Azure Container Apps
-- 5 active deployments, up to 10 concurrent containers
-- Versioned deployments with one-click rollback
-- Real-time build and runtime observability
-- Encrypted secrets vault
-- Team access with RBAC
-- Email support
-
-### What are the Healthcare plans?
-
-Healthcare plans include HIPAA-aligned infrastructure controls, full audit logs, and RBAC suitable for regulated healthcare workloads. Healthcare Starter is $149/month. Healthcare Pro is $299/month and adds versioned deployments, extended audit retention, and additional compliance controls. BAAs are available for these plans.
-
-### Is there a free tier or free trial?
-
-There is no permanent free tier or time-limited trial. The Starter plan at $29/month provides full platform access. You can create an account and explore the interface without a credit card.
-
-### Can I cancel anytime?
-
-Yes. Monthly plans can be cancelled at any time with no cancellation fee. Access continues until the end of the current billing period. Annual plans follow the terms of your contract.
-
-### Can I change my plan?
-
-Yes. Upgrade or downgrade at any time from your account settings. Upgrades take effect immediately. Downgrades take effect at the start of the next billing cycle.
-
-### Do cloud provider costs appear on my NEXUS AI bill?
-
-No. If you deploy to your own AWS, GCP, or Azure account, cloud provider costs are billed directly by the cloud provider to your account. NEXUS AI only charges the platform fee.
-
----
-
-## Secrets & Security
+## Secrets and security
 
 ### How are secrets stored?
 
-Secrets are encrypted with AES-256-GCM before being written to the database. The encryption key is separate from the database. Secrets are decrypted only at container startup and injected as environment variables. They are never stored in plaintext, never written to logs, and never included in container images.
+Secrets and provider credentials are encrypted at rest. Deployment secrets are injected at runtime rather than committed into source or images.
 
-### Can secrets appear in build logs or runtime logs?
+### Can I read secret values through list APIs?
 
-No. NEXUS AI explicitly prevents secret values from appearing in build output or runtime logs. If you accidentally include a secret value in your application code and it is logged by your application, NEXUS AI cannot prevent that — but secrets managed through the Secrets Vault are never exposed by the platform.
+Normal list operations return metadata, not plaintext values. Resource-specific credential reveal operations, such as bucket credentials, require elevated permission and are audit logged.
 
-### How do I rotate a secret?
+### Does updating a secret change running containers immediately?
 
-Go to Settings → Secrets, edit the secret value, and save. Redeploy your application to pick up the new value. The old value is overwritten and no longer stored.
-
-### What encryption is used?
-
-- **At rest**: AES-256-GCM for secrets and sensitive configuration
-- **In transit**: TLS 1.2 minimum, TLS 1.3 preferred for all connections
-- **API keys**: Encrypted with AES-256-GCM, never logged or transmitted in plaintext
-
-### Is my application code stored by NEXUS AI?
-
-Generated application code is temporarily used during the build process to create the container image. Built container images are stored in the container registry associated with your cloud provider. For NEXUS AI Managed deployments, images are stored in NEXUS AI's registry until the deployment is deleted.
-
-### What is tenant isolation?
-
-Each NEXUS AI organization runs in a fully isolated context. No application runtime, storage, network, or configuration is shared between different customer organizations. Enterprise customers can additionally run in fully private runtimes within their own cloud accounts.
-
-### Does NEXUS AI have a bug bounty or responsible disclosure program?
-
-Contact security@nexusai.run to report security vulnerabilities. We take all reports seriously and respond promptly.
-
----
-
-## Teams & Access Control
+No. Redeploy affected workloads so new process environments receive the value.
 
 ### What roles are available?
 
-| Role | Capabilities |
-|---|---|
-| Owner | Full access — billing, settings, delete org, all operations |
-| Admin | All operations except billing and org deletion |
-| Member | Deploy, view logs, manage secrets for assigned projects |
-
-### How do I invite team members?
-
-Go to Settings → Team → Invite Member. Enter the email address and select a role. The invited user will receive an email with a link to join the organization.
-
-### Can I restrict access to specific deployments or projects?
-
-Role permissions apply at the organization level on standard plans. Enterprise plans support granular project-level access controls.
-
-### Does NEXUS AI support SSO?
-
-Yes, for Enterprise plans. NEXUS AI supports SAML 2.0 and OIDC-based SSO with providers such as Okta, Azure Active Directory, Google Workspace, and any standards-compliant identity provider. Contact sales to configure SSO for your organization.
-
-### What happens if an organization member leaves?
-
-The Owner or Admin can remove the user from Settings → Team. Removing a user immediately revokes their access to all organization resources.
-
----
-
-## HIPAA & Compliance
+The active role model includes Owner, Admin, Member/Developer, Deployment Manager, Auditor, and Billing Manager responsibilities, with resource actions further constrained by scopes and provider rules. Use the current permissions matrix in [the docs](https://nexusai.run/docs#rbac-overview).
 
 ### Is NEXUS AI HIPAA compliant?
 
-NEXUS AI provides HIPAA-aligned technical safeguards — including tenant isolation, encrypted secrets, audit logs, and customer-owned cloud deployments — designed to support customer HIPAA compliance programs. Customers remain responsible for their overall compliance posture, application logic, data classification, internal policies, and HIPAA program governance. NEXUS AI is not a HIPAA-certified entity.
+The platform provides HIPAA-aligned controls and healthcare/enterprise offerings. Whether a workload is compliant depends on configuration, contracts, operational procedures, and the services used. Review [the HIPAA page](https://nexusai.run/hipaa-compliance) and obtain the necessary BAA before processing PHI.
 
-### Does NEXUS AI sign a Business Associate Agreement (BAA)?
+### Where do I report a vulnerability?
 
-Yes. BAAs are available for Enterprise and Healthcare Pro customers. Contact [nexusai.run/contact](https://nexusai.run/contact) to request a BAA.
+Report suspected vulnerabilities privately through [customer support](https://nexusai.run/customer-support). Do not disclose sensitive vulnerability details in a public issue.
 
-### What HIPAA-aligned controls does NEXUS AI provide?
+## AI Gateway
 
-- Container-level isolation per deployment (no shared runtime between tenants)
-- AES-256-GCM encrypted secrets, runtime injection only
-- Full audit logs: every deployment, secret access, configuration change, and login
-- Role-based access control with least-privilege policies
-- Customer-owned cloud deployment (Enterprise) — data never leaves your environment
-- Region-based data residency control
-- SSO with SAML / OIDC (Enterprise) for workforce access management
-- IP allowlisting and private network controls (Enterprise)
+### What does AI Gateway do?
 
-### Can we deploy into our own cloud account for HIPAA workloads?
+It provides compatible model endpoints plus provider routing, fallback, caching, budgets, rate limits, analytics, credential isolation, guardrails, and audit records.
 
-Yes. Enterprise customers can deploy NEXUS AI entirely within their own AWS, GCP, or Azure accounts. Application data, logs, and container images remain within the customer's cloud environment.
+### Do I need to rewrite application code?
 
-### Where is customer data stored?
+Usually not. Change the SDK base URL and gateway key. OpenAI-compatible traffic uses `/v1`; Anthropic-compatible messages use `/v1/messages`.
 
-Application containers are deployed to the cloud region selected by the customer. For NEXUS AI Managed deployments, infrastructure is hosted in US regions by default. Enterprise customers choose their own regions within their cloud accounts.
+### Is AI Gateway the same as MCP?
 
-### Is data shared between tenants?
+No. AI Gateway routes model inference traffic. MCP lets an agent operate the NEXUS AI deployment platform.
 
-No. NEXUS AI enforces full tenant isolation. No application runtime, storage, or configuration is shared between different customer organizations. Enterprise plans add fully private runtimes within customer-owned cloud environments.
+## Billing and support
 
-### Do you support audit logging for HIPAA compliance?
+### Is there a free plan?
 
-Yes. NEXUS AI logs all deployment events, secret access events, configuration changes, and user authentication events. Logs include timestamp, user identity, action, resource, and outcome. Audit logs are available in the dashboard and can be exported. Healthcare Pro and Enterprise plans include extended audit log retention.
+Plan names, allowances, and included providers can change. Use [nexusai.run/pricing](https://nexusai.run/pricing) for current information. The dashboard displays the active organization plan and usage.
 
-### Can we restrict network access to our deployments?
+### Are cloud-provider charges included?
 
-Yes. Enterprise deployments support IP allowlisting, private VPC networks, and air-gapped environments.
+Customer-owned AWS, Google Cloud, or Azure resources may be billed directly by that provider. Review both NEXUS AI and provider billing before enabling production workloads.
 
----
+### How do I get help?
 
-## Rollbacks & Versioning
-
-### How does versioning work?
-
-Every deployment in NEXUS AI creates an immutable, numbered version. Version 1 is the first deploy. Version 2 is the next deploy. Each version captures the container image, configuration, and secrets state at the time of deployment.
-
-### How do I roll back to a previous version?
-
-Go to your deployment → History tab. Every previous version is listed with its version number, timestamp, and status. Click **Restore** to roll back. The previous container image is re-deployed with no rebuild required. Rollback typically takes under 60 seconds.
-
-### Does rolling back affect secrets?
-
-No. Secrets are managed separately from deployments. Rolling back a deployment restores the container image and runtime configuration but does not change current secret values. If you need to restore previous secret values, update them manually in Settings → Secrets before rolling back.
-
-### Which plans include rollbacks?
-
-One-click versioned rollbacks are available on Pro, Healthcare Pro, and Enterprise plans. Starter plan deployments are versioned but rollback requires a manual redeploy.
-
-### How many previous versions are retained?
-
-All versions are retained as long as the project exists. There is no automatic version pruning.
-
----
-
-## Observability & Logs
-
-### What logs are available?
-
-- **Build logs**: Every step of the container build process, streamed in real time via WebSocket
-- **Runtime logs**: stdout and stderr from your running container, streamed live
-
-### How long are logs retained?
-
-Log retention depends on plan. Logs are available in the dashboard for the lifetime of the deployment. Exporting logs for long-term retention is available on Pro and above.
-
-### Can I search or filter logs?
-
-Yes. The log viewer supports text search and filtering by time range. Full-text log search is available on Pro and above.
-
-### Are health checks available?
-
-Yes. Configure a health check endpoint (e.g., `/health`) in your deployment settings. NEXUS AI polls this endpoint at configurable intervals. Failed health checks are flagged in the dashboard and can trigger alerts.
-
-### Can I set up alerts for deployment failures?
-
-Webhook-based alerts for deployment status changes are available on Pro and above. See [Webhooks](Webhooks).
-
----
-
-## Enterprise
-
-### What does the Enterprise plan include?
-
-- Everything in Pro
-- Deployment into customer-owned AWS, GCP, or Azure accounts
-- Private build and runtime isolation
-- Unlimited deployments, containers, and versions
-- Advanced audit logs with configurable retention
-- SSO (SAML / OIDC)
-- IP allowlisting and private network controls
-- Air-gapped and on-premises deployment support
-- Unlimited team members
-- Dedicated support with SLA
-- HIPAA / SOC-ready infrastructure patterns
-- BAA available
-
-### Can NEXUS AI be deployed on-premises?
-
-Yes. Enterprise customers can run NEXUS AI entirely within their own on-premises or air-gapped environment. This includes the control plane, container registry, and runtime infrastructure. Contact sales for details.
-
-### What does the Enterprise onboarding process look like?
-
-1. Initial call with the NEXUS AI sales team
-2. Technical requirements review (cloud provider, compliance needs, SSO, network controls)
-3. Custom contract and BAA (if required)
-4. Dedicated onboarding session with your engineering team
-5. Ongoing dedicated support channel
-
-Contact [nexusai.run/contact](https://nexusai.run/contact) to start the process.
-
-### Is there a minimum contract length for Enterprise?
-
-Enterprise plans are typically annual contracts. Month-to-month Enterprise arrangements are available; contact sales for pricing.
-
----
-
-## API & Integrations
-
-### Does NEXUS AI have a REST API?
-
-Yes. NEXUS AI exposes a full REST API for all platform operations. See [REST API Reference](REST-API-Reference) for endpoints, authentication, and examples.
-
-### Does NEXUS AI support MCP (Model Context Protocol)?
-
-Yes. NEXUS AI provides a full suite of MCP tools that allow AI assistants and automation pipelines to interact with the platform:
-
-- `nexusai_deploy_create` — create a deployment from a container image
-- `nexusai_deploy_source` — deploy from a Git repository
-- `nexusai_deploy_status` — get deployment status and health
-- `nexusai_deploy_logs` — retrieve build or runtime logs
-- `nexusai_deploy_rollback` — roll back to a previous version
-- `nexusai_deploy_scale` — scale container replicas
-- `nexusai_deploy_stop` / `nexusai_deploy_start` — lifecycle control
-- `nexusai_secrets_list` / `nexusai_secrets_create` — secrets management
-- `nexusai_domains_add` / `nexusai_domains_verify` — custom domain management
-- `nexusai_db_inspect_schema` — AI-powered database schema introspection
-- `nexusai_db_query_preview` / `nexusai_db_execute` — sandboxed query execution
-
-See [MCP Tools Reference](MCP-Tools-Reference) for full parameter documentation.
-
-### Can I deploy from GitHub automatically?
-
-Yes. Connect your GitHub repository in the deployment settings. NEXUS AI can trigger new deployments on push to a specified branch. See [GitHub Integration](GitHub-Integration).
-
-### Does NEXUS AI support webhooks?
-
-Yes. Outgoing webhooks can be configured for deployment lifecycle events (deploy started, deploy succeeded, deploy failed, rollback completed). See [Webhooks](Webhooks).
-
----
+- [Customer support](https://nexusai.run/customer-support)
+- In-app support tickets
+- MCP support-ticket tools for authorized agents
+- [Platform status](https://senalops.com/status/nexusai-status)
 
 ## Troubleshooting
 
-### My build failed — what should I check first?
+### A build fails during dependency installation
 
-1. Open the build logs — the failure reason is usually in the last 10 lines
-2. Check that your Dockerfile (if custom) has a valid base image
-3. Confirm all required environment variables are set in Settings → Secrets
-4. Check that your application binds to `0.0.0.0` on the port specified (default `$PORT`)
+Inspect full build logs, lockfile consistency, runtime version, private registry credentials, native build dependencies, and transient registry errors. Keep the build context small.
 
-See [Common Build Failures](Common-Build-Failures) for a full list.
+### The build succeeds but the service is unhealthy
 
-### My app deployed but returns a 502 error
+Check `0.0.0.0` binding, port, start command, required secrets, migration duration, dependency connectivity, and runtime logs.
 
-The container started but the application is not responding on the expected port. Check that:
-- Your app reads the port from the `PORT` environment variable
-- Your app binds to `0.0.0.0` not `127.0.0.1`
-- The health check endpoint (if configured) returns HTTP 200
+### A cloud deployment fails with permission errors
 
-### My cloud provider connection is failing
+Confirm the connected service identity has the documented provider permissions and that IAM propagation has completed. Inspect the provider build/runtime logs as well as NEXUS AI logs.
 
-Check that the credentials you provided in Settings → Providers have the required permissions. See [Cloud Provider Auth Issues](Cloud-Provider-Auth-Issues) for provider-specific permission requirements.
+### An operation returns 403
 
-### How do I contact support?
+Check organization role, access-token/OAuth scope, plan availability, provider configuration, and whether the resource belongs to the active organization.
 
-- **Community (Starter)**: Community forums and GitHub issues
-- **Email (Pro and above)**: support@nexusai.run
-- **Dedicated (Enterprise)**: Your assigned support channel with SLA
+### Where are detailed troubleshooting guides?
 
----
-
-*For topics not covered here, see the full [wiki home](Home) or contact [support@nexusai.run](mailto:support@nexusai.run).*
+Use the [Knowledge Base](https://nexusai.run/kb) and the troubleshooting sections in [the docs](https://nexusai.run/docs).
