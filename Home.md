@@ -1,6 +1,6 @@
 # NEXUS AI
 
-NEXUS AI is infrastructure platform for building, previewing, deploying, and operating containerized applications. Start from an AI conversation, a Git repository, local source, or an existing container image, then manage the application through the dashboard, CLI, REST API, or an MCP-compatible agent.
+NEXUS AI is an MCP-native application platform for building, previewing, deploying, and operating containerized applications. Start from an AI conversation, a Git repository, local source, or an existing container image, then manage the application through the dashboard, CLI, REST API, or an MCP-compatible agent.
 
 - [Website](https://nexusai.run)
 - [Documentation](https://nexusai.run/docs)

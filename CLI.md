@@ -52,6 +52,7 @@ nexus auth          Authentication
 nexus deploy        Deployment lifecycle
 nexus secret        Secrets Vault
 nexus project       Projects
+nexus builder       AI app generation, editing, checks, and deployment
 nexus domain        Custom domains
 nexus token         Access tokens
 nexus member        Organization members
@@ -64,6 +65,59 @@ nexus cp            Copy one file to/from a running docker deployment
 ```
 
 Most read/list commands support `--json` for automation.
+
+## Terminal AI Builder
+
+The CLI Builder uses the same session and checkpoints as the browser Builder. Like the browser, it creates a project behind the scenes after your first prompt. Configure an AI provider in your organization, then run:
+
+```bash
+nexus builder providers
+nexus builder chat
+# At builder>, describe the app you want.
+
+# Or generate from a one-shot prompt:
+nexus builder new "Build a task tracker with a dashboard"
+
+# Resume a previous build:
+nexus builder chat --project <project-id>
+```
+
+`new` and the first prompt in a fresh `chat` derive the project name from your description, as the browser does. Use `--name` to choose a name, or `--provider` and `--model` to select the AI provider and model. The CLI prints the project ID for resuming later. Inside chat, type `/help` (or `help`) for guidance, `/provider` and `/model` for numbered AI choices, `/status` for current settings, `/new` to start another app, or `/exit` to return to the main CLI prompt. `/files`, `/check`, `/fix`, and `/preview` are available there too. Provider/model changes apply to the next AI message. `ask --project <id> "..."` sends a one-shot follow-up; `start --project <id>` opens or creates that project's session. AI turns use the project's Builder quota.
+
+Use Up/Down to revisit commands in the main CLI shell and prompts in Builder chat, including after you leave and re-enter chat in the same CLI session. History is in memory only and is cleared when the CLI process exits; it is not written to disk because commands may contain credentials.
+
+### Edit and sync files
+
+```bash
+# Live two-way sync: use any editor as your IDE while you chat with the AI.
+nexus builder dev --project <project-id> --dir ./my-app --open
+# One sync pass (scripts, CI, or occasional use):
+nexus builder sync --project <project-id> --dir ./my-app
+
+nexus builder files --project <project-id>
+nexus builder pull --project <project-id> --out ./my-app
+nexus builder push --project <project-id> --from ./my-app
+nexus builder put src/App.tsx --from ./App.tsx --project <project-id>
+nexus builder rm src/unused.ts --project <project-id>
+```
+
+`dev` downloads the app into an empty or new folder (or resumes a folder created by `pull`, `sync`, or `dev`), then keeps it in sync: saved edits become Builder checkpoints, AI changes from the `dev>` prompt or the browser are written into the folder, and edits on both sides are merged with a three-way line merge. Lines changed on both sides get git-style conflict markers (`<<<<<<< local` / `=======` / `>>>>>>> nexus`); a file with markers is never uploaded and syncs once they are removed, while other edits keep syncing. Before each AI turn, pending local edits are saved first. At the `dev>` prompt: `/open`, `/sync`, `/status`, `/check`, `/fix`, `/preview`, `/exit`. `--interval` sets how often Builder is checked (default 4 seconds). `sync` runs one pass and exits with code 1 while conflicts are unresolved. Both keep the last synced snapshot in `.nexus-builder.base.json` next to `.nexus-builder.json`. If most files vanish at once, sync stops rather than deleting them in Builder; pass `--allow-deletes` to confirm.
+
+`pull` requires an empty destination; it does not overwrite local edits. `push` uses the pull manifest and rejects a stale Builder checkpoint so browser changes cannot be overwritten silently (run `sync` on the folder to merge instead). Removed files require `--delete`; `.git`, `node_modules`, build output, and local `.env` files are excluded from directory sync. Individual `put` and `rm` commands also create checkpoints.
+
+### Check, fix, preview, and deploy
+
+```bash
+nexus builder check --project <project-id>
+nexus builder fix --project <project-id> --attempts 2
+nexus builder versions --project <project-id>
+nexus builder revert <message-id> --project <project-id>
+nexus builder open --project <project-id>
+nexus builder deploy --project <project-id> --name my-app --provider docker
+nexus deploy status my-app --watch
+```
+
+`check` validates JavaScript, TypeScript, JSX, TSX, CSS, JSON/JSONC configuration, YAML, HTML, XML/SVG, and relative imports locally. It does **not** run a full build, install packages, type-check the entire project, or execute generated code. `fix` sends the diagnostics to Builder and reruns the check. Visual preview remains in the browser (`open` prints its URL). `deploy` is explicit and submits the latest Builder files to the existing deployment API; it may incur deployment charges or hit plan quotas. Use `--framework` for imported projects with a different framework and `--region` to choose a region. This command creates a new deployment; use the normal deployment commands to monitor or manage it.
 
 ## Deployment commands
 
